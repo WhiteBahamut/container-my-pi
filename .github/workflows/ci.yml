@@ -234,10 +234,26 @@ jobs:
         id: vars
         run: echo "short_sha=$(git rev-parse --short HEAD 2>/dev/null)" >> "$GITHUB_OUTPUT"
 
+      - name: Build release body with OMP and Fedora versions
+        id: body
+        run: |
+          set -euo pipefail
+          OMP_VERSION=$(grep '^OMP_VERSION=' .image.env | cut -d '=' -f2)
+          FEDORA_VERSION=$(grep '^FEDORA_VERSION=' .image.env | cut -d '=' -f2)
+          {
+            echo "body<<EOF"
+            echo "This image ships **Oh My Pi \`${OMP_VERSION}\`** on **Fedora ${FEDORA_VERSION}** (base images \`fedora:${FEDORA_VERSION}\` / \`fedora-minimal:${FEDORA_VERSION}\`)."
+            echo ""
+            echo "OMP repository: https://github.com/can1357/oh-my-pi"
+            echo "OMP \`${OMP_VERSION}\` release notes: https://github.com/can1357/oh-my-pi/releases/tag/v${OMP_VERSION}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Create release
         uses: softprops/action-gh-release@v3.0.0
         with:
           name: ${{ steps.vars.outputs.short_sha }}
           tag_name: ${{ steps.vars.outputs.short_sha }}
+          body: ${{ steps.body.outputs.body }}
           prerelease: false
           generate_release_notes: true
